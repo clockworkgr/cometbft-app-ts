@@ -1,4 +1,6 @@
-# Boilerplate/reference ABCI app in TS.
+# Boilerplate/reference ABCI app in TS
+
+## Requires node v20+, pnpm, docker
 
 To setup:
 
@@ -19,7 +21,7 @@ docker compose up -d
 To stop:
 
 ```bash
-docker compose up -d
+docker compose down
 ```
 
 To test (while running):
