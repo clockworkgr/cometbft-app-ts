@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  cometbft:
+    build:
+      context: .
+      dockerfile: Dockerfile.cometbft
+    ports:
+      - "36656:36656"  # P2P port
+      - "36657:36657"  # RPC port
+    volumes:
+      - cometbft_data:/cometbft/data
+    depends_on:
+      - abci-app
+    networks:
+      - cometbft-net
+    restart: unless-stopped
+
+  abci-app:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    ports:
+      - "26658:26658"  # ABCI port
+    environment:
+      - ABCI_HOST=0.0.0.0
+      - ABCI_PORT=36658
+      - KV_BACKEND=memory
+    networks:
+      - cometbft-net
+    restart: unless-stopped
+
+volumes:
+  cometbft_data:
+
+networks:
+  cometbft-net:
+    driver: bridge

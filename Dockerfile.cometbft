@@ -1,0 +1,20 @@
+FROM cometbft/cometbft:v0.38.17
+
+# Copy initialization script with execute permissions
+COPY --chmod=755 --chown=tmuser:tmuser scripts/init-cometbft.sh /cometbft/init-cometbft.sh
+
+# Switch to tmuser and create directory
+USER tmuser
+RUN mkdir -p /cometbft/data
+
+# Set working directory
+WORKDIR /cometbft
+
+# Expose necessary ports
+# 26656: P2P port
+# 26657: RPC port  
+# 26658: ABCI port
+EXPOSE 26656 26657 26658
+
+# Initialize and start CometBFT
+ENTRYPOINT ["/cometbft/init-cometbft.sh"]
