@@ -52,26 +52,25 @@ export class ABCIServer {
 
   private async handleRequest(req: Request): Promise<Response> {
     if (req.echo) {
+      const echo = await this.handlers.echo(req.echo);
       return {
-        echo: {
-          message: req.echo.message ?? "",
-        },
+        echo,
       };
     }
     if (req.flush) {
+      const flush = await this.handlers.flush(req.flush);
       return {
-        flush: {
-        },
+        flush,
       };
     }
     if (req.info) {
-      const info = await this.handlers.info();
+      const info = await this.handlers.info(req.info);
       return {
         info,
       };
     }
     if (req.initChain) {
-      const initChain = await this.handlers.initChain();
+      const initChain = await this.handlers.initChain(req.initChain);
       return {
         initChain,
       };
@@ -89,7 +88,7 @@ export class ABCIServer {
       };
     }
     if (req.commit) {
-      const commit = await this.handlers.commit();
+      const commit = await this.handlers.commit(req.commit);
       return {
         commit,
       };
@@ -125,41 +124,34 @@ export class ABCIServer {
       };
     }
     if (req.listSnapshots) {
+      const listSnapshots = await this.handlers.listSnapshots(req.listSnapshots);
       return {
-        listSnapshots: {
-          snapshots: [],
-        },
+        listSnapshots,
       };
     }
     if (req.offerSnapshot) {
+      const offerSnapshot = await this.handlers.offerSnapshot(req.offerSnapshot);
       return {
-        offerSnapshot: {
-          result: 2, // ABORT - we don't support snapshots
-        },
+        offerSnapshot,
       };
     }
     if (req.loadSnapshotChunk) {
+      const loadSnapshotChunk = await this.handlers.loadSnapshotChunk(req.loadSnapshotChunk);
       return {
-        loadSnapshotChunk: {
-          chunk: new Uint8Array(),
-        },
+        loadSnapshotChunk,
       };
     }
     if (req.applySnapshotChunk) {
+      const applySnapshotChunk = await this.handlers.applySnapshotChunk(req.applySnapshotChunk);
       return {
-        applySnapshotChunk: {
-          result: 2, // ABORT - we don't support snapshots
-          refetchChunks: [],
-          rejectSenders: [],
-        },
+        applySnapshotChunk,
       };
     }
 
     // Default to echo for unknown requests
+    const echo = await this.handlers.echo(req.echo);
     return {
-      echo: {
-        message: "",
-      },
+      echo,
     };
   }
 }

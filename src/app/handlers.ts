@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
+  RequestApplySnapshotChunk,
+  RequestCheckTx, RequestCommit, RequestEcho, RequestExtendVote, RequestFinalizeBlock, RequestFlush, RequestInfo, RequestInitChain, RequestListSnapshots, RequestLoadSnapshotChunk, RequestOfferSnapshot, RequestPrepareProposal, RequestProcessProposal, RequestQuery, RequestVerifyVoteExtension, ResponseApplySnapshotChunk, ResponseCheckTx, ResponseCommit, ResponseEcho, ResponseExtendVote, ResponseFinalizeBlock, ResponseFlush, ResponseInfo, ResponseInitChain, ResponseListSnapshots, ResponseLoadSnapshotChunk, ResponseOfferSnapshot, ResponsePrepareProposal, ResponseProcessProposal, ResponseQuery, ResponseVerifyVoteExtension,
+} from "../gen/tendermint/abci/types";
+import {
   ensureUint8Array,
 } from "../utils/encoding";
 import type {
@@ -25,9 +29,21 @@ function parseTx(tx: any): {
 
 export function makeHandlers(kv: KVStore) {
   return {
-    async info(...args: unknown[]) {
+    async echo(req?: RequestEcho): Promise<ResponseEcho> {
+      console.log("Echo called with args:", req);
+      return {
+        message: req?.message ?? "",
+      };
+    },
+    async flush(req: RequestFlush): Promise<ResponseFlush> {
+      console.log("Flush called with args:", req);
+      return {
+      };
+    },
+    // ABCI
+    async info(req: RequestInfo): Promise<ResponseInfo> {
       const appHash = await kv.appHash();
-      console.log("Info called with args:", args);
+      console.log("Info called with args:", req);
       return {
         data: "abci-plus-ts",
         version: "1.0.0",
@@ -36,17 +52,17 @@ export function makeHandlers(kv: KVStore) {
         lastBlockAppHash: appHash,
       };
     },
-    async initChain(...args: unknown[]) {
-      console.log("InitChain called with args:", args);
+    async initChain(req: RequestInitChain): Promise<ResponseInitChain> {
+      console.log("InitChain called with args:", req);
       return {
         consensusParams: undefined,
         validators: [],
         appHash: new Uint8Array(),
       };
     },
-    async query(req: any) {
+    async query(req: RequestQuery): Promise<ResponseQuery> {
       console.log("Query called with args:", req);
-      const keyBytes = ensureUint8Array(req.key ?? req.data);
+      const keyBytes = ensureUint8Array(req.data);
       const val = keyBytes.length > 0 ? await kv.get(keyBytes) : undefined;
       return {
         code: 0,
@@ -60,14 +76,14 @@ export function makeHandlers(kv: KVStore) {
         codespace: "",
       };
     },
-    async commit(...args: unknown[]) {
-      console.log("Commit called with args:", args);
+    async commit(req: RequestCommit): Promise<ResponseCommit> {
+      console.log("Commit called with args:", req);
       return {
         retainHeight: 0,
       };
     },
 
-    async checkTx(req: any) {
+    async checkTx(req: RequestCheckTx): Promise<ResponseCheckTx> {
       console.log("CheckTx called with args:", req);
       const ok = !!parseTx(req.tx);
       return {
@@ -83,14 +99,14 @@ export function makeHandlers(kv: KVStore) {
     },
 
     // ABCI++
-    async prepareProposal(req: any) {
+    async prepareProposal(req: RequestPrepareProposal): Promise<ResponsePrepareProposal> {
       console.log("PrepareProposal called with args:", req);
       const filtered = (req.txs ?? []).filter((tx: any) => parseTx(tx) !== null);
       return {
         txs: filtered,
       };
     },
-    async processProposal(req: any) {
+    async processProposal(req: RequestProcessProposal): Promise<ResponseProcessProposal> {
       for (const tx of req.txs ?? []) {
         if (!parseTx(tx)) return {
           status: 2,
@@ -100,20 +116,20 @@ export function makeHandlers(kv: KVStore) {
         status: 1,
       };
     },
-    async extendVote(_req: any) {
-      console.log("ExtendVote called with args:", _req);
+    async extendVote(req: RequestExtendVote): Promise<ResponseExtendVote> {
+      console.log("ExtendVote called with args:", req);
       const appHash = await kv.appHash();
       return {
         voteExtension: appHash,
       };
     },
-    async verifyVoteExtension(_req: any) {
-      console.log("VerifyVoteExtension called with args:", _req);
+    async verifyVoteExtension(req: RequestVerifyVoteExtension): Promise<ResponseVerifyVoteExtension> {
+      console.log("VerifyVoteExtension called with args:", req);
       return {
         status: 1,
       };
     },
-    async finalizeBlock(req: any) {
+    async finalizeBlock(req: RequestFinalizeBlock): Promise<ResponseFinalizeBlock> {
       console.log("FinalizeBlock called with args:", req);
       const txResults: any[] = [];
       for (const tx of req.txs ?? []) {
@@ -149,6 +165,32 @@ export function makeHandlers(kv: KVStore) {
         validatorUpdates: [],
         consensusParamUpdates: undefined,
         appHash,
+      };
+    },
+    async listSnapshots(req: RequestListSnapshots): Promise<ResponseListSnapshots> {
+      console.log("ListSnapshots called with args:", req);
+      return {
+        snapshots: [],
+      };
+    },
+    async offerSnapshot(req: RequestOfferSnapshot): Promise<ResponseOfferSnapshot> {
+      console.log("OfferSnapshot called with args:", req);
+      return {
+        result: 2, // ABORT - we don't support snapshots
+      };
+    },
+    async loadSnapshotChunk(req: RequestLoadSnapshotChunk): Promise<ResponseLoadSnapshotChunk> {
+      console.log("LoadSnapshotChunk called with args:", req);
+      return {
+        chunk: new Uint8Array(),
+      };
+    },
+    async applySnapshotChunk(req: RequestApplySnapshotChunk): Promise<ResponseApplySnapshotChunk> {
+      console.log("ApplySnapshotChunk called with args:", req);
+      return {
+        result: 2, // ABORT - we don't support snapshots
+        refetchChunks: [],
+        rejectSenders: [],
       };
     },
   };
